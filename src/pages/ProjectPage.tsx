@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Responsive, WidthProvider } from 'react-grid-layout/legacy';
 import { motion } from 'framer-motion';
@@ -9,14 +9,30 @@ const ResponsiveGridLayout = WidthProvider(Responsive);
 
 const ProjectPage = () => {
   const { id } = useParams(); 
+  const [isCompact, setIsCompact] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
+  );
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const projectData = {
-    title: id === 'dashboard-fintech' ? 'Fintech Dashboard' : 'Project Preview',
-  };
+  useEffect(() => {
+    const compactQuery = window.matchMedia('(max-width: 640px)');
+    const updateCompactMode = () => setIsCompact(compactQuery.matches);
+    compactQuery.addEventListener('change', updateCompactMode);
+    return () => compactQuery.removeEventListener('change', updateCompactMode);
+  }, []);
+
+  const projectData = id === 'dashboard-fintech'
+    ? {
+        title: 'Dashboard Fintech',
+        description: 'Un panel financiero diseñado para reunir ingresos, clientes, actividad y métricas clave en una experiencia clara e interactiva.',
+      }
+    : {
+        title: 'Panel interactivo',
+        description: 'Explora una demostración de producto digital con métricas visuales, actividad reciente y módulos que puedes reorganizar.',
+      };
 
   const layouts = {
     lg: [
@@ -40,17 +56,18 @@ const ProjectPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#061d21] text-foreground pt-24 pb-24 px-6 md:px-12 transition-colors duration-500">
+    <div className="min-h-screen bg-[#061d21] text-foreground pt-24 pb-24 px-4 sm:px-6 md:px-12 transition-colors duration-500">
       <div className="max-w-6xl mx-auto">
         <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-foreground/50 hover:text-primary transition-colors mb-12">
           ← Volver al inicio
         </Link>
 
         <div className="mb-12">
-          <h1 className="text-5xl md:text-7xl font-black tracking-tighter mb-4 text-white">{projectData.title}</h1>
-          <p className="text-xl text-foreground/60 max-w-2xl">
-            Un vistazo a la interfaz. 
-            <span className="text-primary font-bold ml-2">Arrastra y redimensiona los módulos.</span>
+          <p className="text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-primary mb-3">Proyecto destacado · Fintech</p>
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-black tracking-tighter mb-4 text-white">{projectData.title}</h1>
+          <p className="text-base md:text-xl leading-relaxed text-foreground/70 max-w-3xl">{projectData.description}</p>
+          <p className="text-sm md:text-base text-primary font-bold mt-4">
+            {isCompact ? 'Desliza para explorar los módulos.' : 'Arrastra y redimensiona los módulos para personalizar tu vista.'}
           </p>
         </div>
 
@@ -77,7 +94,7 @@ const ProjectPage = () => {
               </div>
             </div>
 
-            <ResponsiveGridLayout className="layout relative z-10" layouts={layouts} breakpoints={{ lg: 1024, md: 768, sm: 640, xs: 480, xxs: 0 }} cols={{ lg: 3, md: 2, sm: 1, xs: 1, xxs: 1 }} rowHeight={180} isDraggable={true} isResizable={true} resizeHandles={['se']} compactType="vertical" margin={[20, 20]} draggableHandle=".drag-handle">
+            <ResponsiveGridLayout className="layout relative z-10" layouts={layouts} breakpoints={{ lg: 1024, md: 768, sm: 640, xs: 480, xxs: 0 }} cols={{ lg: 3, md: 2, sm: 1, xs: 1, xxs: 1 }} rowHeight={isCompact ? 135 : 180} isDraggable={!isCompact} isResizable={!isCompact} resizeHandles={['se']} compactType="vertical" margin={isCompact ? [12, 12] : [20, 20]} draggableHandle=".drag-handle">
               
               <div key="chart" className="bg-[#0f151c] border border-white/10 rounded-xl p-5 flex flex-col shadow-lg group relative">
                 <div className="drag-handle cursor-grab active:cursor-grabbing flex justify-between items-center mb-2">
@@ -97,7 +114,7 @@ const ProjectPage = () => {
                   <h3 className="text-lg font-bold text-white pointer-events-none">Agosto 2024</h3>
                 </div>
                 <div className="grid grid-cols-7 gap-1 text-center text-xs pointer-events-none flex-1 overflow-hidden">
-                  {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map(day => <div key={day} className="text-gray-500 font-medium py-1">{day}</div>)}
+                  {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((day, index) => <div key={`${day}-${index}`} className="text-gray-500 font-medium py-1">{day}</div>)}
                   {Array.from({ length: 31 }).map((_, i) => (
                     <div key={i} className={`flex items-center justify-center h-7 w-7 mx-auto rounded-full text-[11px] ${i === 14 ? 'bg-primary text-black font-bold' : 'text-gray-300'}`}>{i + 1}</div>
                   ))}

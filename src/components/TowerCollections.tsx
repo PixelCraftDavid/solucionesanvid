@@ -74,10 +74,10 @@ const TowerCollections = ({ isDark }: TowerCollectionsProps) => {
             </p>
             
             <button 
-              onClick={() => navigate('/proyecto/ecommerce-store')}
+              onClick={() => navigate('/proyecto/dashboard-fintech')}
               className="bg-foreground/5 border border-foreground/20 rounded-full px-6 py-3 md:px-8 md:py-4 text-xs md:text-sm font-bold hover:bg-foreground hover:text-background transition-all duration-300"
             >
-              Ver todos los proyectos
+              Ver proyecto destacado
             </button>
           </div>
 
@@ -115,8 +115,8 @@ const TowerCollections = ({ isDark }: TowerCollectionsProps) => {
                         alt={item.title}
                         className="w-full h-full object-cover opacity-90 group-hover/card:opacity-100 group-hover/card:scale-105 transition-all duration-700 ease-out"
                       />
-                      <div className="absolute inset-0 bg-background/70 backdrop-blur-sm opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center z-20">
-                        <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-primary text-background flex items-center justify-center mb-4 transform scale-50 group-hover/card:scale-100 transition-transform duration-300 text-xl md:text-2xl">
+                      <div className="absolute inset-0 bg-background/55 md:bg-background/70 md:backdrop-blur-sm opacity-100 md:opacity-0 md:group-hover/card:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center z-20">
+                        <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-primary text-background flex items-center justify-center mb-4 transform scale-100 md:scale-50 md:group-hover/card:scale-100 transition-transform duration-300 text-xl md:text-2xl">
                           →
                         </div>
                         <h3 className="text-xl md:text-3xl font-bold text-foreground">{item.title}</h3>

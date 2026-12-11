@@ -131,6 +131,14 @@ const FoodMenuPage = () => {
           ← Volver a ANVID
         </Link>
 
+        <section className="mb-10 max-w-3xl">
+          <p className="text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-[#ff7777] mb-3">Proyecto destacado · Gastronomía</p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3">Un menú digital que abre el apetito</h1>
+          <p className="text-sm md:text-lg leading-relaxed text-gray-400">
+            RUOTA convierte la carta de una pizzería en una experiencia visual e interactiva: descubre cada receta, conoce sus ingredientes y explora el menú con gestos sencillos, también desde el celular.
+          </p>
+        </section>
+
         {/* VENTANA MAC */}
         <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#0f0a08] relative">
           
@@ -174,7 +182,7 @@ const FoodMenuPage = () => {
             </button>
           </nav>
 
-          <div className="relative min-h-[700px] flex items-center overflow-hidden">
+          <div className="relative min-h-[760px] sm:min-h-[800px] lg:min-h-[700px] flex items-center overflow-hidden">
             
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="w-[1200px] h-[1200px] border-[1px] border-white/5 rounded-full absolute animate-[spin_120s_linear_infinite]" />

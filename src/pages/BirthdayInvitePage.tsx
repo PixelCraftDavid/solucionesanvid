@@ -16,8 +16,16 @@ const BirthdayInvitePage = () => {
           ← Volver a ANVID
         </Link>
 
+        <section className="mb-10 max-w-3xl">
+          <p className="text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-[#ff8aa0] mb-3">Proyecto destacado · Eventos</p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3">Una invitación digital hecha para celebrar</h1>
+          <p className="text-sm md:text-lg leading-relaxed text-gray-400">
+            Una experiencia personalizada para compartir los detalles de un cumpleaños de forma especial. La invitación reúne diseño, información del evento y acceso directo desde cualquier dispositivo.
+          </p>
+        </section>
+
         {/* VENTANA MAC */}
-        <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#0f0a08] relative flex flex-col h-[75vh] md:h-[85vh]">
+        <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#0f0a08] relative flex flex-col h-[70svh] min-h-[480px] md:h-[85vh]">
           
           {/* TOP BAR MAC */}
           <div className="h-10 bg-[#1a1412] flex items-center px-4 gap-2 border-b border-white/5 relative z-50 shrink-0">

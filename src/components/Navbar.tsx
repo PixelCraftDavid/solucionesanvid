@@ -1,4 +1,5 @@
 import StaggeredMenu from '@/components/StaggeredMenu';
+import { Moon, Sun } from 'lucide-react';
 
 interface NavbarProps {
   isDark: boolean;
@@ -35,9 +36,9 @@ const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
           <button 
             onClick={toggleTheme}
             className="w-10 h-10 rounded-full flex items-center justify-center border border-foreground/20 hover:bg-foreground/10 transition-colors"
-            aria-label="Cambiar tema"
+            aria-label={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
           >
-            {isDark ? '🌞' : '🌙'}
+            {isDark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
           </button>
 
           <a 
@@ -56,11 +57,10 @@ const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
         {/* BOTÓN DE TEMA MÓVIL (Ajustado) */}
         <button 
           onClick={toggleTheme}
-          // Movido a right-[110px] para alejarlo del texto "Menu"
           className="absolute top-[28px] right-[110px] pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center border border-foreground/20 bg-background/80 backdrop-blur-sm z-[60] text-foreground shadow-sm"
-          aria-label="Cambiar tema"
+          aria-label={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
         >
-          {isDark ? '🌞' : '🌙'}
+          {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
         </button>
 
         <div className="pointer-events-auto">

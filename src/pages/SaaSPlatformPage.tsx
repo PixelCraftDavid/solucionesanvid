@@ -27,8 +27,16 @@ const SaaSPlatformPage = () => {
           ← Volver a ANVID
         </Link>
 
+        <section className="mb-10 max-w-3xl">
+          <p className="text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-indigo-400 mb-3">Proyecto destacado · SaaS</p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3">Ixmiplace: herramientas para equipos que avanzan</h1>
+          <p className="text-sm md:text-lg leading-relaxed text-zinc-400">
+            Una plataforma de gestión que reúne métricas, tareas, equipos y facturación en un solo espacio. Esta demo muestra cómo una interfaz consistente puede hacer más sencillos los flujos de trabajo diarios.
+          </p>
+        </section>
+
         {/* VENTANA MAC */}
-        <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(99,102,241,0.15)] bg-[#0c0c10] relative flex flex-col h-[85vh]">
+        <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(99,102,241,0.15)] bg-[#0c0c10] relative flex flex-col h-[75svh] min-h-[560px] md:h-[85vh]">
           
           {/* TOP BAR MAC */}
           <div className="h-10 bg-[#121217] flex items-center px-4 gap-2 border-b border-white/5 relative z-50 shrink-0">
