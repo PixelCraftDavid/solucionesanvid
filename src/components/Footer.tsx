@@ -1,93 +1,228 @@
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import emailjs from '@emailjs/browser';
+import { AnimatePresence, motion } from 'framer-motion';
+import { createPortal } from 'react-dom';
 
 type FormStatus = 'idle' | 'loading' | 'success' | 'error';
+type ContactDraft = { email: string; message: string };
+
+const HOLD_TO_SEND_MS = 2200;
+const SEND_COOLDOWN_MS = 30_000;
 
 const Footer = () => {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<FormStatus>('idle');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [pendingContact, setPendingContact] = useState<ContactDraft | null>(null);
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
+  const [isHolding, setIsHolding] = useState(false);
+  const holdTimeoutRef = useRef<number | null>(null);
+  const isSendingRef = useRef(false);
+  const lastSendAttemptAtRef = useRef(0);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
+  const wasConfirmationOpenRef = useRef(false);
 
-  // Configuración de EmailJS
   const SERVICE_ID = 'service_fyet4fn';
   const TEMPLATE_ID = 'template_t5cugpk';
   const PUBLIC_KEY = 'KJOJX0E69n9Cxz8P5';
 
-  // Limpieza básica de caracteres de control
   const sanitizeInput = (text: string): string => {
-    return text
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    return Array.from(text)
+      .filter((character) => {
+        const code = character.charCodeAt(0);
+        const isControl = code <= 0x0008
+          || (code >= 0x000b && code <= 0x000c)
+          || (code >= 0x000e && code <= 0x001f)
+          || (code >= 0x007f && code <= 0x009f);
+        const isInvisible = code === 0x200b
+          || code === 0x200e
+          || code === 0x200f
+          || (code >= 0x202a && code <= 0x202e)
+          || (code >= 0x2060 && code <= 0x206f);
+        return !isControl && !isInvisible;
+      })
+      .join('')
       .trim();
   };
 
-  // Envío del formulario
-  const sendEmail = async (e: FormEvent<HTMLFormElement>) => {
+  const requestConfirmation = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (status === 'loading') return;
+    if (status === 'loading' || isSendingRef.current) return;
+
+    const hasAttachments = Array.from(
+      e.currentTarget.querySelectorAll<HTMLInputElement>('input[type="file"]')
+    ).some((input) => Array.from(input.files ?? []).some((file) => file.size > 0));
+
+    if (hasAttachments) {
+      setStatus('error');
+      setStatusMessage('Este formulario solo acepta texto; elimina cualquier archivo adjunto.');
+      return;
+    }
 
     const cleanEmail = sanitizeInput(email);
     const cleanMessage = sanitizeInput(message);
 
-    if (!cleanEmail || !cleanMessage) {
+    if (honeypot.trim()) {
       setStatus('error');
+      setStatusMessage('No pudimos validar el mensaje. Revisa los datos e inténtalo de nuevo.');
       return;
     }
 
-    // Validación adicional del correo
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailRegex.test(cleanEmail)) {
+    if (
+      cleanEmail.length > 254
+      || !emailRegex.test(cleanEmail)
+      || cleanMessage.length < 5
+      || cleanMessage.length > 3000
+    ) {
       setStatus('error');
+      setStatusMessage('Revisa el correo y el mensaje; el mensaje debe tener entre 5 y 3000 caracteres.');
       return;
     }
 
+    const activeContentPattern = /<\s*\/?\s*[a-z][^>]*>|(?:javascript|vbscript|data)\s*:/i;
+    if (activeContentPattern.test(cleanMessage)) {
+      setStatus('error');
+      setStatusMessage('El mensaje contiene etiquetas o enlaces activos no permitidos. Envía solo texto.');
+      return;
+    }
+
+    const linkCount = (cleanMessage.match(/\bhttps?:\/\//gi) ?? []).length;
+    if (linkCount > 2) {
+      setStatus('error');
+      setStatusMessage('Por seguridad, el mensaje puede incluir como máximo dos enlaces.');
+      return;
+    }
+
+    const cooldownRemaining = SEND_COOLDOWN_MS - (Date.now() - lastSendAttemptAtRef.current);
+    if (cooldownRemaining > 0) {
+      setStatus('error');
+      setStatusMessage(`Espera ${Math.ceil(cooldownRemaining / 1000)} segundos antes de enviar otro mensaje.`);
+      return;
+    }
+
+    setEmail(cleanEmail);
+    setMessage(cleanMessage);
+    setPendingContact({ email: cleanEmail, message: cleanMessage });
+    setStatus('idle');
+    setStatusMessage('');
+    setIsConfirmationOpen(true);
+  };
+
+  const sendEmail = async () => {
+    if (!pendingContact || isSendingRef.current) return;
+    isSendingRef.current = true;
+    lastSendAttemptAtRef.current = Date.now();
     setStatus('loading');
+    setStatusMessage('');
 
     try {
       const response = await emailjs.send(
         SERVICE_ID,
         TEMPLATE_ID,
         {
-          user_email: cleanEmail,
-          user_message: cleanMessage,
+          user_email: pendingContact.email,
+          user_message: pendingContact.message,
         },
         PUBLIC_KEY
       );
 
-      // EmailJS confirmó el envío
       if (response.status === 200) {
-        console.log('Correo enviado correctamente:', response);
-
         setStatus('success');
+        setStatusMessage('');
         setEmail('');
         setMessage('');
-
+        setPendingContact(null);
+        setIsConfirmationOpen(false);
         window.setTimeout(() => {
           setStatus('idle');
         }, 6000);
       } else {
         throw new Error(`EmailJS respondió con estado ${response.status}`);
       }
-
     } catch (error: unknown) {
-      console.error('Error al enviar el correo:', error);
-
-      if (error instanceof Error) {
-        console.error('Detalles:', error.message);
-      }
-
-      // No simular éxito ni borrar los datos.
-      // El visitante podrá intentarlo nuevamente.
+      console.error(
+        'No se pudo enviar el formulario de contacto.',
+        error instanceof Error ? error.message : 'Error desconocido'
+      );
       setStatus('error');
-
+      setStatusMessage('No se pudo enviar el mensaje. Inténtalo de nuevo en unos momentos.');
       window.setTimeout(() => {
         setStatus('idle');
       }, 6000);
+    } finally {
+      isSendingRef.current = false;
+      setIsHolding(false);
     }
   };
+
+  const startHoldToSend = () => {
+    if (status === 'loading' || holdTimeoutRef.current !== null) return;
+    setIsHolding(true);
+    holdTimeoutRef.current = window.setTimeout(() => {
+      holdTimeoutRef.current = null;
+      void sendEmail();
+    }, HOLD_TO_SEND_MS);
+  };
+
+  const cancelHoldToSend = () => {
+    if (holdTimeoutRef.current !== null) {
+      window.clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    setIsHolding(false);
+  };
+
+  const closeConfirmation = () => {
+    if (status === 'loading') return;
+    cancelHoldToSend();
+    setIsConfirmationOpen(false);
+    setPendingContact(null);
+  };
+
+  const handleConfirmationKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeConfirmation();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+    const focusableElements = event.currentTarget.querySelectorAll<HTMLButtonElement>(
+      'button:not(:disabled)'
+    );
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    if (event.shiftKey && document.activeElement === firstElement) {
+      event.preventDefault();
+      lastElement?.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
+      event.preventDefault();
+      firstElement?.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (isConfirmationOpen) {
+      wasConfirmationOpenRef.current = true;
+      closeButtonRef.current?.focus();
+    } else if (wasConfirmationOpenRef.current) {
+      wasConfirmationOpenRef.current = false;
+      submitButtonRef.current?.focus();
+    }
+  }, [isConfirmationOpen]);
+
+  useEffect(() => () => {
+    if (holdTimeoutRef.current !== null) window.clearTimeout(holdTimeoutRef.current);
+  }, []);
 
   return (
     <footer
@@ -150,7 +285,7 @@ const Footer = () => {
 
               {/* Formulario */}
               <form
-                onSubmit={sendEmail}
+                onSubmit={requestConfirmation}
                 className="p-6 font-mono text-sm md:text-base flex flex-col gap-5"
               >
 
@@ -160,8 +295,24 @@ const Footer = () => {
                   <span className="text-cyan-400">~</span> init contact_form --secure
                   <br />
                   <span className="text-xs text-zinc-600">
-                    [SECURE MODE ENABLED] Sanitizing inputs...
+                    [FILTROS ACTIVOS] Solo texto · Adjuntos bloqueados (0 archivos).
                   </span>
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
+                >
+                  <label htmlFor="contact-website">No rellenar</label>
+                  <input
+                    id="contact-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
                 </div>
 
                 {/* Correo */}
@@ -180,8 +331,12 @@ const Footer = () => {
                       maxLength={254}
                       autoComplete="email"
                       value={email}
-                      disabled={status === 'loading'}
-                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={status === 'loading' || isConfirmationOpen}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setStatus('idle');
+                        setStatusMessage('');
+                      }}
                       placeholder="tu@correo.com"
                       className="bg-transparent border-none outline-none text-white w-full placeholder-zinc-600 disabled:opacity-50"
                     />
@@ -204,8 +359,12 @@ const Footer = () => {
                       maxLength={3000}
                       rows={3}
                       value={message}
-                      disabled={status === 'loading'}
-                      onChange={(e) => setMessage(e.target.value)}
+                      disabled={status === 'loading' || isConfirmationOpen}
+                      onChange={(e) => {
+                        setMessage(e.target.value);
+                        setStatus('idle');
+                        setStatusMessage('');
+                      }}
                       placeholder="Hola ANVID, quiero construir..."
                       className="bg-transparent border-none outline-none text-white w-full resize-none placeholder-zinc-600 disabled:opacity-50"
                     />
@@ -224,33 +383,34 @@ const Footer = () => {
                     aria-live="polite"
                     className="text-xs text-zinc-500 w-full md:w-auto text-center md:text-left"
                   >
-                    {status === 'idle' && 'Ready to send...'}
+                    {status === 'idle' && 'Listo para revisar.'}
 
                     {status === 'loading' && (
                       <span className="text-yellow-400 animate-pulse">
-                        Transmitting data...
+                        Enviando...
                       </span>
                     )}
 
                     {status === 'success' && (
                       <span className="text-emerald-400">
-                        ✔ Message sent successfully.
+                        ✔ Mensaje enviado.
                       </span>
                     )}
 
                     {status === 'error' && (
                       <span className="text-red-400">
-                        ✖ Error. Check your data or try again.
+                        ✖ {statusMessage || 'No se pudo enviar. Revisa los datos e inténtalo de nuevo.'}
                       </span>
                     )}
                   </div>
 
                   <button
+                    ref={submitButtonRef}
                     type="submit"
-                    disabled={status === 'loading'}
+                    disabled={status === 'loading' || isConfirmationOpen}
                     className="w-full md:w-auto group relative inline-flex items-center justify-center bg-primary text-background px-8 py-3 rounded-md text-sm font-bold transition-all duration-300 hover:shadow-[0_0_20px_rgba(134,219,234,0.4)] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {status === 'loading' ? 'Sending...' : 'Execute Send'}
+                    {status === 'loading' ? 'Enviando...' : 'Revisar y enviar'}
 
                     <span className="ml-2 group-hover:translate-x-1 transition-transform">
                       ↵
@@ -260,6 +420,128 @@ const Footer = () => {
                 </div>
               </form>
             </div>
+
+            {createPortal(
+              <AnimatePresence>
+                {isConfirmationOpen && pendingContact && (
+                  <motion.div
+                    className="fixed inset-0 z-[120] flex items-center justify-center p-4"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    aria-label="Cerrar confirmación"
+                    onClick={closeConfirmation}
+                    disabled={status === 'loading'}
+                    className="absolute inset-0 cursor-default bg-black/75 backdrop-blur-sm disabled:cursor-wait"
+                  />
+
+                  <motion.div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="contact-confirm-title"
+                    aria-describedby="contact-confirm-instructions"
+                    tabIndex={-1}
+                    onKeyDown={handleConfirmationKeyDown}
+                    className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-cyan-200/20 bg-[#081317] p-6 text-left text-white shadow-[0_0_80px_rgba(34,211,238,0.18)] sm:p-8"
+                    initial={{ opacity: 0, y: 28, scale: 0.94, rotateX: 8 }}
+                    animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+                    exit={{ opacity: 0, y: 18, scale: 0.96 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+                  >
+                    <div className="mb-6 flex items-start justify-between gap-4">
+                      <div>
+                        <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-300">
+                          Confirmación de envío
+                        </p>
+                        <h3 id="contact-confirm-title" className="text-2xl font-black tracking-tight sm:text-3xl">
+                          ¿Enviamos este mensaje?
+                        </h3>
+                      </div>
+                      <button
+                        ref={closeButtonRef}
+                        type="button"
+                        onClick={closeConfirmation}
+                        disabled={status === 'loading'}
+                        aria-label="Cerrar confirmación"
+                        className="rounded-full border border-white/10 px-3 py-1 text-xl leading-none text-zinc-400 transition-colors hover:text-white disabled:opacity-40"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="mb-6 space-y-3 rounded-xl border border-white/10 bg-black/35 p-4">
+                      <p className="break-all font-mono text-xs text-cyan-200">{pendingContact.email}</p>
+                      <p className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-300">
+                        {pendingContact.message}
+                      </p>
+                    </div>
+
+                    <p id="contact-confirm-instructions" className="mb-4 text-sm leading-relaxed text-zinc-400">
+                      Mantén pulsado el botón durante 2 segundos. Si lo sueltas antes, el envío se cancela.
+                    </p>
+
+                    {status === 'error' && statusMessage && (
+                      <p role="alert" className="mb-4 text-sm text-red-300">{statusMessage}</p>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={status === 'loading'}
+                      aria-pressed={isHolding}
+                      aria-label={status === 'loading' ? 'Enviando mensaje' : 'Mantén pulsado para enviar el mensaje'}
+                      onPointerDown={(event) => {
+                        if (event.pointerType === 'mouse' && event.button !== 0) return;
+                        event.preventDefault();
+                        startHoldToSend();
+                      }}
+                      onPointerUp={cancelHoldToSend}
+                      onPointerLeave={cancelHoldToSend}
+                      onPointerCancel={cancelHoldToSend}
+                      onKeyDown={(event) => {
+                        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+                          event.preventDefault();
+                          startHoldToSend();
+                        }
+                      }}
+                      onKeyUp={(event) => {
+                        if (event.key === ' ' || event.key === 'Enter') cancelHoldToSend();
+                      }}
+                      onBlur={cancelHoldToSend}
+                      className="relative isolate flex min-h-14 w-full touch-none select-none items-center justify-center overflow-hidden rounded-xl border border-cyan-200/30 bg-white/5 px-5 py-4 font-bold text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
+                    >
+                      <motion.span
+                        aria-hidden="true"
+                        className="absolute inset-0 -z-10 origin-left bg-gradient-to-r from-cyan-500 via-sky-400 to-emerald-300"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: isHolding ? 1 : 0 }}
+                        transition={{ duration: isHolding ? HOLD_TO_SEND_MS / 1000 : 0.12, ease: 'linear' }}
+                      />
+                      <span className="relative z-10 flex items-center gap-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">
+                        {status === 'loading' ? 'Enviando con seguridad…' : isHolding ? 'Sigue pulsando…' : 'Mantén pulsado para enviar'}
+                        <span aria-hidden="true" className={isHolding ? 'animate-pulse' : ''}>✦</span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={closeConfirmation}
+                      disabled={status === 'loading'}
+                      className="mt-3 w-full rounded-xl px-5 py-3 text-sm font-semibold text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-40"
+                    >
+                      Cancelar y volver al mensaje
+                    </button>
+                  </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>,
+              document.body
+            )}
           </div>
         </div>
 
@@ -276,44 +558,7 @@ const Footer = () => {
               Diseño y desarrollo de interfaces digitales que destacan por su detalle, rendimiento y estética.
             </p>
 
-            {/* Redes sociales */}
-            <div className="flex gap-4">
-
-              <a
-                href="#"
-                aria-label="Instagram"
-                className="text-zinc-400 hover:text-primary hover:-translate-y-1 transition-all duration-300"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                </svg>
-              </a>
-
-              <a
-                href="#"
-                aria-label="Twitter"
-                className="text-zinc-400 hover:text-primary hover:-translate-y-1 transition-all duration-300"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z" />
-                </svg>
-              </a>
-
-              <a
-                href="#"
-                aria-label="LinkedIn"
-                className="text-zinc-400 hover:text-primary hover:-translate-y-1 transition-all duration-300"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-                  <rect x="2" y="9" width="4" height="12" />
-                  <circle cx="4" cy="4" r="2" />
-                </svg>
-              </a>
-
-            </div>
+            
           </div>
 
           {/* Columna 2: Navegación */}
@@ -369,9 +614,7 @@ const Footer = () => {
                 </a>
               </li>
 
-              <li>
-                <span className="text-zinc-400">Ciudad de México, MX</span>
-              </li>
+              
             </ul>
 
             <div className="mt-6 flex items-center gap-2 text-xs text-zinc-400 font-mono bg-white/5 px-3 py-1.5 rounded-md border border-white/10">
