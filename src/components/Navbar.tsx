@@ -1,4 +1,3 @@
-import React from 'react';
 import StaggeredMenu from '@/components/StaggeredMenu';
 
 interface NavbarProps {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Responsive, WidthProvider } from 'react-grid-layout/legacy';
@@ -7,7 +7,7 @@ import 'react-resizable/css/styles.css';
 import { 
   LayoutDashboard, Users, Settings, CreditCard, Search, Bell, 
   ArrowUpRight, Plus, GripVertical, ExternalLink, TrendingUp, TrendingDown,
-  Download, ShieldCheck, Mail, Calendar, MoreHorizontal, DollarSign, Activity
+  Download, ShieldCheck, Mail, Calendar, DollarSign, Activity
 } from 'lucide-react';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);

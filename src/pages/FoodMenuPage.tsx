@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 
@@ -266,7 +266,7 @@ const FoodMenuPage = () => {
                       drag="x"
                       dragConstraints={{ left: 0, right: 0 }}
                       dragElastic={0.2}
-                      onDragEnd={(e, { offset }) => {
+                      onDragEnd={(_event, { offset }) => {
                         const swipeThreshold = 50;
                         if (offset.x < -swipeThreshold) nextPizza();
                         else if (offset.x > swipeThreshold) prevPizza();

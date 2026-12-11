@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import MagneticButton from './MagneticButton';
 import CrystalizedBall from '@/components/CrystalizedBall';
 import TechText from '@/components/TechText';

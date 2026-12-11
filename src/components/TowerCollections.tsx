@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import CardSwap, { Card } from '@/components/CardSwap';
 import TechText from '@/components/TechText';
