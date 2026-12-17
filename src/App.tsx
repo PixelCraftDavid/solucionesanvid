@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link, Routes, Route, useLocation } from 'react-router-dom';
+import { startTransition, useState, useEffect } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -13,17 +14,15 @@ import Grainient from '@/components/Grainient';
 
 function App() {
   const [isDark, setIsDark] = useState(true);
+  const [themeWipe, setThemeWipe] = useState<{ x: number; y: number; diameter: number; targetDark: boolean } | null>(null);
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
   );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
-  const [showReturnNudge, setShowReturnNudge] = useState(false);
-  const [returnMessage, setReturnMessage] = useState('');
-  const [nudgeVersion, setNudgeVersion] = useState(0);
   const location = useLocation();
-  const previousPathRef = useRef(location.pathname);
+
   const pageTitles: Record<string, string> = {
     '/': 'ANVID | Soluciones Digitales',
     '/proyecto/dashboard-fintech': 'Dashboard Fintech | ANVID',
@@ -33,6 +32,30 @@ function App() {
     '/proyecto/saas-platform': 'Ixmiplace | ANVID',
   };
   const pageTitle = pageTitles[location.pathname] ?? 'Proyectos Digitales | ANVID';
+
+  const toggleTheme = (origin: { x: number; y: number }) => {
+    if (themeWipe) return;
+    const targetDark = !isDark;
+    if (prefersReducedMotion) {
+      setIsDark(targetDark);
+      return;
+    }
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const farthestCorner = Math.max(
+      Math.hypot(origin.x, origin.y),
+      Math.hypot(width - origin.x, origin.y),
+      Math.hypot(origin.x, height - origin.y),
+      Math.hypot(width - origin.x, height - origin.y)
+    );
+
+    setThemeWipe({
+      ...origin,
+      diameter: Math.ceil(farthestCorner * 2.05),
+      targetDark,
+    });
+  };
 
   useEffect(() => {
     if (isDark) {
@@ -59,37 +82,19 @@ function App() {
     };
   }, []);
 
+  // Solo cambia el título de la pestaña según la ruta
   useEffect(() => {
-    if (!document.hidden) document.title = pageTitle;
-    if (previousPathRef.current === location.pathname) return;
+    document.title = pageTitle;
+  }, [pageTitle]);
 
-    previousPathRef.current = location.pathname;
-    setReturnMessage('¡Qué bueno tenerte por aquí! En ANVID podemos convertir tus ideas en grandes experiencias digitales.');
-    setShowReturnNudge(true);
-    setNudgeVersion(version => version + 1);
-  }, [location.pathname, pageTitle]);
-
+  // Solo cambia el título cuando la pestaña está oculta / visible (sin avisos)
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden) {
-        document.title = '¡Te esperamos! | ANVID';
-      } else {
-        document.title = pageTitle;
-        setReturnMessage('¡Qué bueno que volviste! Sigamos creando algo grande.');
-        setShowReturnNudge(true);
-        setNudgeVersion(version => version + 1);
-      }
+      document.title = document.hidden ? '¡Te esperamos! | ANVID' : pageTitle;
     };
-
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [pageTitle]);
-
-  useEffect(() => {
-    if (!showReturnNudge) return;
-    const timeout = window.setTimeout(() => setShowReturnNudge(false), 7000);
-    return () => window.clearTimeout(timeout);
-  }, [showReturnNudge, nudgeVersion]);
 
   const lightColors = ['#F5F5F7', '#18478b', '#86dbea', '#FF4D4D'];
   const darkColors = ['#061d21', '#86dbea', '#18478b', '#3253dc'];
@@ -131,50 +136,55 @@ function App() {
 
       {/* CONTENIDO */}
       <div className="relative z-10">
-        <Navbar isDark={isDark} toggleTheme={() => setIsDark(!isDark)} />
+        <Navbar isDark={isDark} toggleTheme={toggleTheme} />
         
         <Routes>
           <Route path="/" element={
             <>
               <Hero isDark={isDark} />
               <About isDark={isDark} />
-              <TowerCollections isDark={isDark} />
+              <TowerCollections />
               <Footer />
             </>
           } />
-          {/* Ruta para el Dashboard */}
-          <Route path="/proyecto/:id" element={<ProjectPage />} />
-          {/* Ruta para el Menú Digital */}
+
+          {/* Rutas específicas */}
           <Route path="/proyecto/food-delivery" element={<FoodMenuPage />} />
           <Route path="/proyecto/birthday-invite" element={<BirthdayInvitePage />} />
           <Route path="/proyecto/saas-platform" element={<SaaSPlatformPage />} />
+
+          {/* Ruta dinámica */}
+          <Route path="/proyecto/:id" element={<ProjectPage />} />
         </Routes>
       </div>
 
-      {showReturnNudge && (
-        <aside
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-4 left-4 right-4 z-[100] flex items-center gap-4 rounded-2xl border border-foreground/15 bg-background/95 p-4 text-foreground shadow-2xl backdrop-blur-md sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md"
+      {themeWipe && (
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[200] overflow-hidden"
         >
-          <p className="flex-1 text-sm leading-relaxed">{returnMessage}</p>
-          <Link
-            to={location.pathname === '/' ? '/#colecciones' : '/'}
-            onClick={() => setShowReturnNudge(false)}
-            className="shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-bold text-background transition-opacity hover:opacity-80"
-          >
-            {location.pathname === '/' ? 'Ver proyectos' : 'Volver al inicio'}
-          </Link>
-          <button
-            type="button"
-            onClick={() => setShowReturnNudge(false)}
-            aria-label="Cerrar mensaje"
-            className="absolute right-2 top-1 text-xl leading-none text-foreground/60 hover:text-foreground"
-          >
-            ×
-          </button>
-        </aside>
+          <motion.div
+            className="absolute rounded-full will-change-transform"
+            style={{
+              left: themeWipe.x - themeWipe.diameter / 2,
+              top: themeWipe.y - themeWipe.diameter / 2,
+              width: themeWipe.diameter,
+              height: themeWipe.diameter,
+              backgroundColor: themeWipe.targetDark ? '#061d21' : '#F5F5F7',
+              transformOrigin: 'center',
+            }}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+            onAnimationComplete={() => {
+              document.documentElement.classList.toggle('dark', themeWipe.targetDark);
+              startTransition(() => setIsDark(themeWipe.targetDark));
+              setThemeWipe(null);
+            }}
+          />
+        </motion.div>
       )}
+
     </div>
   );
 }

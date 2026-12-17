@@ -1,38 +1,23 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Responsive, WidthProvider } from 'react-grid-layout/legacy';
 import { motion } from 'framer-motion';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
+import { Database, Bell, CreditCard, Smartphone, Edit3, ShieldCheck, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
 const ProjectPage = () => {
   const { id } = useParams(); 
-  const [isCompact, setIsCompact] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
-  );
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    const compactQuery = window.matchMedia('(max-width: 640px)');
-    const updateCompactMode = () => setIsCompact(compactQuery.matches);
-    compactQuery.addEventListener('change', updateCompactMode);
-    return () => compactQuery.removeEventListener('change', updateCompactMode);
-  }, []);
-
-  const projectData = id === 'dashboard-fintech'
-    ? {
-        title: 'Dashboard Fintech',
-        description: 'Un panel financiero diseñado para reunir ingresos, clientes, actividad y métricas clave en una experiencia clara e interactiva.',
-      }
-    : {
-        title: 'Panel interactivo',
-        description: 'Explora una demostración de producto digital con métricas visuales, actividad reciente y módulos que puedes reorganizar.',
-      };
+  const projectData = {
+    title: id === 'dashboard-fintech' ? 'Fintech Dashboard' : 'Project Preview',
+  };
 
   const layouts = {
     lg: [
@@ -55,22 +40,31 @@ const ProjectPage = () => {
     ]
   };
 
+  const features = [
+    { icon: <Database size={18} />, title: "Base de Datos en Tiempo Real", desc: "Conectado a Supabase/PostgreSQL con actualizaciones instantáneas." },
+    { icon: <Edit3 size={18} />, title: "100% Editable y Arrastrable", desc: "Los usuarios pueden personalizar su tablero y guardar posiciones." },
+    { icon: <CreditCard size={18} />, title: "Pasarela de Pagos", desc: "Integración lista con Stripe para cobros y suscripciones." },
+    { icon: <Bell size={18} />, title: "Notificaciones Automáticas", desc: "Alertas por correo o push cuando entra dinero o hay movimientos." },
+    { icon: <Smartphone size={18} />, title: "Compatible con Todo", desc: "Diseño responsivo perfecto en PC, tablet y celular." },
+    { icon: <ShieldCheck size={18} />, title: "Seguridad y Roles", desc: "Autenticación protegida y niveles de acceso para tu equipo." },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#061d21] text-foreground pt-24 pb-24 px-4 sm:px-6 md:px-12 transition-colors duration-500">
+    <div className="min-h-screen bg-[#061d21] text-foreground pt-24 pb-24 px-6 md:px-12 transition-colors duration-500">
       <div className="max-w-6xl mx-auto">
         <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-foreground/50 hover:text-primary transition-colors mb-12">
           ← Volver al inicio
         </Link>
 
         <div className="mb-12">
-          <p className="text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-primary mb-3">Proyecto destacado · Fintech</p>
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-black tracking-tighter mb-4 text-white">{projectData.title}</h1>
-          <p className="text-base md:text-xl leading-relaxed text-foreground/70 max-w-3xl">{projectData.description}</p>
-          <p className="text-sm md:text-base text-primary font-bold mt-4">
-            {isCompact ? 'Desliza para explorar los módulos.' : 'Arrastra y redimensiona los módulos para personalizar tu vista.'}
+          <h1 className="text-5xl md:text-7xl font-black tracking-tighter mb-4 text-white">{projectData.title}</h1>
+          <p className="text-xl text-foreground/60 max-w-2xl">
+            Un vistazo a la interfaz. 
+            <span className="text-primary font-bold ml-2">Arrastra y redimensiona los módulos.</span>
           </p>
         </div>
 
+        {/* DEMO INTERACTIVA */}
         <div className="w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-[#0a0f14] mb-16 relative">
           <div className="h-10 bg-[#1a1a1a] flex items-center px-4 gap-2 border-b border-white/10">
             <div className="w-3 h-3 rounded-full bg-red-500/80"></div>
@@ -94,7 +88,7 @@ const ProjectPage = () => {
               </div>
             </div>
 
-            <ResponsiveGridLayout className="layout relative z-10" layouts={layouts} breakpoints={{ lg: 1024, md: 768, sm: 640, xs: 480, xxs: 0 }} cols={{ lg: 3, md: 2, sm: 1, xs: 1, xxs: 1 }} rowHeight={isCompact ? 135 : 180} isDraggable={!isCompact} isResizable={!isCompact} resizeHandles={['se']} compactType="vertical" margin={isCompact ? [12, 12] : [20, 20]} draggableHandle=".drag-handle">
+            <ResponsiveGridLayout className="layout relative z-10" layouts={layouts} breakpoints={{ lg: 1024, md: 768, sm: 640, xs: 480, xxs: 0 }} cols={{ lg: 3, md: 2, sm: 1, xs: 1, xxs: 1 }} rowHeight={180} isDraggable={true} isResizable={true} resizeHandles={['se']} compactType="vertical" margin={[20, 20]} draggableHandle=".drag-handle">
               
               <div key="chart" className="bg-[#0f151c] border border-white/10 rounded-xl p-5 flex flex-col shadow-lg group relative">
                 <div className="drag-handle cursor-grab active:cursor-grabbing flex justify-between items-center mb-2">
@@ -114,7 +108,7 @@ const ProjectPage = () => {
                   <h3 className="text-lg font-bold text-white pointer-events-none">Agosto 2024</h3>
                 </div>
                 <div className="grid grid-cols-7 gap-1 text-center text-xs pointer-events-none flex-1 overflow-hidden">
-                  {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((day, index) => <div key={`${day}-${index}`} className="text-gray-500 font-medium py-1">{day}</div>)}
+                  {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map(day => <div key={day} className="text-gray-500 font-medium py-1">{day}</div>)}
                   {Array.from({ length: 31 }).map((_, i) => (
                     <div key={i} className={`flex items-center justify-center h-7 w-7 mx-auto rounded-full text-[11px] ${i === 14 ? 'bg-primary text-black font-bold' : 'text-gray-300'}`}>{i + 1}</div>
                   ))}
@@ -161,12 +155,36 @@ const ProjectPage = () => {
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center py-12 border-t border-white/10">
-          <h3 className="text-2xl font-bold text-white mb-6">¿Te gusta este nivel de detalle?</h3>
-          <a href="mailto:hola@anvid.com?subject=Cotización" className="group relative inline-flex items-center justify-center gap-3 bg-primary text-background px-12 py-4 rounded-full text-lg font-bold hover:scale-105 transition-transform duration-300 shadow-[0_0_30px_rgba(134,219,234,0.3)]">
-            COTIZAR PROYECTO <span className="group-hover:translate-x-1 transition-transform">→</span>
+        {/* NUEVA SECCIÓN: LO QUE INCLUYE ESTE PROYECTO */}
+        <div className="mb-16">
+          <div className="text-center mb-10">
+            <span className="text-primary text-xs font-bold uppercase tracking-widest">¿Qué puede traer tu Dashboard?</span>
+            <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mt-2">Tecnología lista para escalar</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {features.map((f, i) => (
+              <div key={i} className="bg-white/5 border border-white/10 rounded-2xl p-6 hover:bg-white/10 transition-colors">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4">
+                  {f.icon}
+                </div>
+                <h3 className="text-white font-bold text-lg mb-2">{f.title}</h3>
+                <p className="text-zinc-400 text-sm leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* CTA DE ALTA CONVERSIÓN */}
+        <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-transparent border border-primary/20 rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8">
+          <div>
+            <h3 className="text-2xl md:text-4xl font-black text-white mb-2">¿Quieres un sistema así para tu negocio?</h3>
+            <p className="text-zinc-400">Te lo construimos 100% a medida, con base de datos, pagos y control total.</p>
+          </div>
+          <a href="mailto:angelid10293@gmail.com?subject=Cotización%20Dashboard%20Fintech" className="shrink-0 bg-primary text-background px-8 py-4 rounded-full font-bold hover:scale-105 transition-transform shadow-[0_0_30px_rgba(134,219,234,0.3)] flex items-center gap-2">
+            COTIZAR MI PROYECTO <ArrowUpRight size={20} />
           </a>
         </div>
+
       </div>
       
       <style>{`

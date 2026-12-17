@@ -7,10 +7,44 @@ import 'react-resizable/css/styles.css';
 import { 
   LayoutDashboard, Users, Settings, CreditCard, Search, Bell, 
   ArrowUpRight, Plus, GripVertical, ExternalLink, TrendingUp, TrendingDown,
-  Download, ShieldCheck, Mail, Calendar, DollarSign, Activity
+  Download, ShieldCheck, Mail, Calendar, DollarSign, Activity,
+  Database, Lock, Zap, Globe
 } from 'lucide-react';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
+
+const saasFeatures = [
+  {
+    icon: <Database size={18} />,
+    title: 'Base de Datos Escalable',
+    desc: 'Usuarios, equipos, tareas y facturación guardados en la nube con Supabase/PostgreSQL en tiempo real.'
+  },
+  {
+    icon: <Lock size={18} />,
+    title: 'Autenticación y Roles',
+    desc: 'Login seguro con protección de rutas y permisos diferenciados por usuario o equipo.'
+  },
+  {
+    icon: <CreditCard size={18} />,
+    title: 'Suscripciones Recurrentes',
+    desc: 'Cobros automáticos integrados con Stripe y gestión de planes y facturación.'
+  },
+  {
+    icon: <Bell size={18} />,
+    title: 'Notificaciones Push/Email',
+    desc: 'Avisos automáticos de pagos, nuevas tareas, cambios de equipo y actividad importante.'
+  },
+  {
+    icon: <Zap size={18} />,
+    title: 'Interfaz Arrastrable',
+    desc: 'Tableros Kanban y widgets 100% editables y redimensionables por el usuario final.'
+  },
+  {
+    icon: <Globe size={18} />,
+    title: 'Listo para Producción',
+    desc: 'Desplegado en Vercel con dominio propio, HTTPS y optimizado para máxima velocidad.'
+  },
+];
 
 const SaaSPlatformPage = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -105,7 +139,7 @@ const SaaSPlatformPage = () => {
                 </div>
               </div>
 
-              {/* NAVEGACIÓN MÓVIL (Nueva barra horizontal) */}
+              {/* NAVEGACIÓN MÓVIL */}
               <div className="md:hidden flex overflow-x-auto border-b border-white/5 bg-[#09090b] shrink-0 hide-scrollbar">
                 <button onClick={() => setActiveTab('dashboard')} className={`flex items-center gap-2 px-5 py-3 text-sm font-medium whitespace-nowrap transition-colors ${activeTab === 'dashboard' ? 'text-indigo-400 border-b-2 border-indigo-500' : 'text-zinc-500 hover:text-zinc-300'}`}>
                   <LayoutDashboard size={16} /> Dashboard
@@ -403,12 +437,66 @@ const SaaSPlatformPage = () => {
           </div>
         </div>
 
-        {/* CTA DE ANVID */}
-        <div className="flex flex-col items-center justify-center py-12 mt-12 border-t border-white/10">
-          <h3 className="text-2xl font-bold text-white mb-6 text-center">¿Quieres construir un SaaS como este?</h3>
-          <a href="https://ixmiplace.vercel.app/" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-8 py-3 md:px-12 md:py-4 rounded-full text-base md:text-lg font-bold hover:scale-105 transition-transform duration-300 shadow-[0_0_30px_rgba(99,102,241,0.3)] flex items-center gap-2">
-            CONOCER IXMIPLACE <ArrowUpRight size={20} />
-          </a>
+        {/* ========================================================= */}
+        {/* NUEVA SECCIÓN: QUÉ PUEDE TRAER ESTE SAAS */}
+        {/* ========================================================= */}
+        <div className="mt-20 mb-16">
+          <div className="text-center mb-10">
+            <span className="text-indigo-400 text-xs font-bold uppercase tracking-widest">
+              Arquitectura SaaS real
+            </span>
+            <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mt-2">
+              Todo lo que necesita tu plataforma
+            </h2>
+            <p className="text-zinc-400 text-sm md:text-base max-w-2xl mx-auto mt-3">
+              No es solo una interfaz bonita: es un producto completo listo para captar usuarios, cobrar suscripciones y escalar.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {saasFeatures.map((f, i) => (
+              <div 
+                key={i} 
+                className="bg-white/5 border border-white/10 rounded-2xl p-6 hover:bg-white/10 hover:border-indigo-500/30 transition-all duration-300"
+              >
+                <div className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-4">
+                  {f.icon}
+                </div>
+                <h3 className="text-white font-bold text-lg mb-2">{f.title}</h3>
+                <p className="text-zinc-400 text-sm leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ========================================================= */}
+        {/* CTA DE ALTA CONVERSIÓN */}
+        {/* ========================================================= */}
+        <div className="bg-gradient-to-r from-indigo-500/15 via-purple-500/10 to-transparent border border-indigo-500/25 rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8 mb-12">
+          <div>
+            <h3 className="text-2xl md:text-4xl font-black text-white mb-2">
+              ¿Tienes una idea de SaaS o plataforma?
+            </h3>
+            <p className="text-zinc-400 text-sm md:text-base">
+              La convertimos en un producto real con base de datos, autenticación, pagos y notificaciones.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+            <a 
+              href="https://ixmiplace.vercel.app/" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="bg-white/10 border border-white/20 text-white px-6 py-4 rounded-full font-bold text-sm hover:bg-white/20 transition-colors flex items-center justify-center gap-2"
+            >
+              VER IXMIPLACE <ExternalLink size={16} />
+            </a>
+            <a 
+              href="mailto:angelid10293@gmail.com?subject=Cotización%20Plataforma%20SaaS" 
+              className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-8 py-4 rounded-full font-bold text-base hover:scale-105 transition-transform shadow-[0_0_30px_rgba(99,102,241,0.35)] flex items-center justify-center gap-2"
+            >
+              COTIZAR MI SAAS <ArrowUpRight size={20} />
+            </a>
+          </div>
         </div>
 
       </div>

@@ -420,9 +420,14 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
           className="staggered-menu-header absolute top-0 left-0 w-full flex items-center justify-between p-6 md:p-8 bg-transparent pointer-events-none z-20"
           aria-label="Main navigation header"
         >
-          <div className="sm-logo flex items-center select-none pointer-events-auto" aria-label="Logo">
-            <span className="text-2xl font-black tracking-tighter uppercase text-foreground">ANVID®</span>
-          </div>
+          <a
+              href="/"
+              onClick={(e) => { e.preventDefault(); window.location.href = '/'; }}
+              className="sm-logo flex items-center select-none pointer-events-auto"
+              aria-label="Logo"
+            >
+              <span className="text-2xl font-black tracking-tighter uppercase text-foreground">ANVID®</span>
+          </a>
 
           <button
             ref={toggleBtnRef}
