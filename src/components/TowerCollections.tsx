@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState, type TouchEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ArrowUpRight, Database, Bell, Edit3, Layers } from 'lucide-react';
+import { ArrowUpRight, Edit3, Layers } from 'lucide-react';
 
 const towerItems = [
   {
@@ -74,11 +74,11 @@ const TowerCollections = () => {
   };
 
   // Soporte para deslizar verticalmente en móvil
-  const handleTouchStart = (e: React.TouchEvent) => {
+  const handleTouchStart = (e: TouchEvent) => {
     setTouchStartY(e.touches[0].clientY);
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
+  const handleTouchEnd = (e: TouchEvent) => {
     if (touchStartY === null) return;
     const deltaY = touchStartY - e.changedTouches[0].clientY;
     if (deltaY > 45) nextCard();

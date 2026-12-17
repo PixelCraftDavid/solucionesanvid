@@ -1,10 +1,10 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Responsive, WidthProvider } from 'react-grid-layout/legacy';
 import { motion } from 'framer-motion';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
-import { Database, Bell, CreditCard, Smartphone, Edit3, ShieldCheck, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { Database, Bell, CreditCard, Smartphone, Edit3, ShieldCheck, ArrowUpRight } from 'lucide-react';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 

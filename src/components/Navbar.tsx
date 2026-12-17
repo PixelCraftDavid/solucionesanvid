@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import StaggeredMenu from '@/components/StaggeredMenu';
 import { Moon, Sun } from 'lucide-react';
