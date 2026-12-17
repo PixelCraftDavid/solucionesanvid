@@ -167,18 +167,7 @@ const menuItems: MenuItem[] = [
     accent: '#F59E0B',
     darkText: true,
   },
-  {
-    id: 'pan-ajo',
-    name: 'Pan de ajo',
-    subtitle: 'Horneado al momento',
-    desc: 'Pan artesanal con mantequilla de ajo, perejil y parmesano gratinado.',
-    price: 70,
-    category: 'complementos',
-    img: 'https://images.unsplash.com/photo-1573140247632-f8fd74997d5c?q=80&w=800&auto=format&fit=crop',
-    tags: ['Ajo', 'Parmesano'],
-    accent: '#FBBF24',
-    darkText: true,
-  },
+  
   {
     id: 'alitas',
     name: 'Alitas BBQ',
